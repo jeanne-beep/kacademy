@@ -64,9 +64,11 @@ function vDueSoon(){const t=dkey(),soon=addDays(t,2);
 function vWeek(){
   if(sel)return vAsg(sel);
   const l=asgFor(me),open=l.filter(a=>['todo','late'].includes(stateOf(me,a))),rest=l.filter(a=>!['todo','late'].includes(stateOf(me,a)));
-  const row=a=>`<div class="row click" onclick="openAsg('${a.id}')"><span class="e">${COURSES[a.course].e}</span><div class="grow"><b>${esc(a.title)}</b><div class="sm mut">${esc(COURSES[a.course].name)} · due ${fdate(a.due)}</div></div>${chip(stateOf(me,a))}</div>`;
-  return`<h1>This week</h1><p class="mut sm">Weekly work is due Thursday 11:59 PM. Late work loses 10% per day unless you talk to Mrs. K first. Meetings: Mon 5\u20137 PM, Thu 3:30\u20135:30 PM.</p>
-  <div class="card"><h3>To do (${open.length})</h3>${open.map(row).join('')||'<p class="mut">All caught up 🎉</p>'}</div>
+  const row=a=>`<div class="row click" onclick="openAsg('${a.id}')"><span class="e">${COURSES[a.course].e}</span><div class="grow"><b>${esc(a.title)}</b><div class="sm mut">${esc(COURSES[a.course].name)} · due ${fdate(a.due)}, 11:59 PM</div></div>${chip(stateOf(me,a))}</div>`;
+  const t=dkey(),wkEnd=sundayOnOrAfter(t),now=open.filter(a=>a.due<=wkEnd),later=open.filter(a=>a.due>wkEnd);
+  return`<h1>This week</h1><p class="mut sm">Work is issued Wednesday and due the following Sunday at 11:59 PM. Late work loses 10% per day unless you talk to Mrs. K first. Meetings: Mon 5\u20137 PM, Thu 3:30\u20135:30 PM.</p>
+  <div class="card"><h3>Due by Sunday (${now.length})</h3>${now.map(row).join('')||'<p class="mut">All caught up 🎉</p>'}</div>
+  ${later.length?`<div class="card"><h3>Coming up (${later.length})</h3>${later.slice(0,6).map(row).join('')}${later.length>6?`<p class="sm mut">+ ${later.length-6} more later</p>`:''}</div>`:''}
   <div class="card"><h3>Turned in</h3>${rest.map(row).join('')||'<p class="mut">Nothing yet.</p>'}</div>`}
 function openAsg(id){sel=id;render();scrollTo(0,0)}
 function vAsg(id){
@@ -176,7 +178,7 @@ function vAssign(){if(sel&&sel.startsWith('r:'))return vReview(sel.slice(2));
   return`<h1>Review & edit assignments</h1><div class="card">${allAsg().sort((a,b)=>a.due.localeCompare(b.due)).map(a=>`<div class="row click" onclick="sel='r:${a.id}';render()"><span class="e">${COURSES[a.course].e}</span><span class="grow"><b>${esc(a.title)}</b><div class="sm mut">${a.who.map(w=>person(w).name).join(' & ')} · due ${fdate(a.due)}${S.notes[a.id]?' · ✏️ edited':''}</div></span>›</div>`).join('')}</div>
   <h1>Post an assignment</h1><div class="card">
   <input id="at" placeholder="Title"><select id="ac">${Object.entries(COURSES).map(([k,c])=>`<option value="${k}">${c.name}</option>`).join('')}</select>
-  <input id="ad" type="date" value="${addDays(dkey(),(4-new Date().getDay()+7)%7||7)}">
+  <input id="ad" type="date" value="${addDays(dkey(),(7-new Date().getDay())%7||7)}">
   <label class="opt"><input type="checkbox" id="aj" checked> Jaxson</label><label class="opt"><input type="checkbox" id="ar" checked> Ryley</label>
   <select id="arub"><option value="journal">Journal rubric</option><option value="essay">Essay rubric</option><option value="creative">Creative rubric</option><option value="econ">Economics rubric</option><option value="gen">General rubric</option></select>
   <textarea id="adesc" rows="4" placeholder="Instructions / extension activity"></textarea><textarea id="asteps" rows="4" placeholder="Suggested steps, one per line"></textarea>
@@ -185,7 +187,7 @@ function vAssign(){if(sel&&sel.startsWith('r:'))return vReview(sel.slice(2));
   <div class="card"><h3>Posted by you</h3>${S.custom.map(a=>`<div class="row"><span class="grow">${esc(a.title)} · ${fdate(a.due)}</span><button class="btn r sm" onclick="delAsg('${a.id}')">Delete</button></div>`).join('')||'<p class="mut">None yet</p>'}</div>`}
 function postAsg(){const t=$('#at').value.trim();if(!t)return toast('Title?');const who=[];if($('#aj').checked)who.push('jackson');if($('#ar').checked)who.push('ryley');if(!who.length)return toast('Pick a student');
   const l=safeUrl($('#alink').value.trim());
-  S.custom.push({id:'c'+Date.now(),course:$('#ac').value,title:t,due:$('#ad').value,who,rub:$('#arub').value,min:50,desc:$('#adesc').value+(l?`\nLesson: ${l}`:''),steps:$('#asteps').value.split('\n').map(x=>x.trim()).filter(Boolean),std:''});save();toast('Posted');render()}
+  S.custom.push({id:'c'+Date.now(),course:$('#ac').value,title:t,due:sundayOnOrAfter($('#ad').value||dkey()),who,rub:$('#arub').value,min:50,desc:$('#adesc').value+(l?`\nLesson: ${l}`:''),steps:$('#asteps').value.split('\n').map(x=>x.trim()).filter(Boolean),std:''});save();toast('Posted');render()}
 function delAsg(id){S.custom=S.custom.filter(a=>a.id!==id);save();render()}
 
 // ---------- hours & invoices ----------
