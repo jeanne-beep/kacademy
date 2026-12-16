@@ -1,4 +1,4 @@
-﻿'use strict';
+'use strict';
 const KEY='kae_v1',$=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -32,16 +32,16 @@ const CHIP={todo:['To do','c-todo'],late:['Past due','c-late'],submitted:['Submi
 const chip=st=>`<span class="chip ${CHIP[st][1]}">${CHIP[st][0]}</span>`;
 
 // ---------- shell ----------
-const STU_TABS=[['week','📅 This Week'],['cal','🗓️ Calendar'],['courses','📚 Courses'],['act','🎯 ACT'],['career','🛠️ Career'],['sim','🧪 Simulator'],['play','🎮 Play & Learn'],['links','🔗 Links']];
+const STU_TABS=[['week','📅 This Week'],['cal','🗓️ Calendar'],['courses','📚 Courses'],['act','🎯 ACT'],['career','🛠️ Career'],['sim','🧪 Simulator'],['play','🎮 Play & Learn'],['flash','🃏 Flashcards'],['links','🔗 Links']];
 const PAR_TABS=[['overview','📊 Overview'],['cal','🗓️ Calendar'],['grade','✅ Grade'],['assign','➕ Assign'],['hours','⏱️ Hours'],['invoice','🧾 Invoices'],['checkin','💬 Check-in'],['exam','🎓 NCE/NCMHCE'],['settings','⚙️ Settings']];
 function render(){
   const v=$('#view'),nav=$('#nav'),who=$('#who');
   applyTheme();if(!me){nav.innerHTML='';who.innerHTML='';v.innerHTML=vLogin();return}
   const p=person(me);who.innerHTML=`${p.e} ${esc(p.name)} <button class="btn s sm" onclick="pushPrompt()">🔔</button> <button class="btn s sm" onclick="themePicker()">🎨</button> <button class="btn s sm" onclick="logout()">Switch</button>`;
-  const tabs=p.parent?PAR_TABS:STU_TABS;
+  const tabs=p.parent?PAR_TABS:STU_TABS.filter(t=>t[0]!=='flash'||me==='ryley');
   if(!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
   nav.innerHTML=tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
-  const M={sim:vSim,cal:vCal,week:vWeek,courses:vCourses,act:vAct,career:vCareer,links:vLinks,overview:vOverview,grade:vGrade,assign:vAssign,hours:vHours,invoice:vInvoice,checkin:vCheckin,exam:vExam,play:vPlay,settings:vSettings};
+  const M={sim:vSim,cal:vCal,week:vWeek,courses:vCourses,act:vAct,career:vCareer,links:vLinks,overview:vOverview,grade:vGrade,assign:vAssign,hours:vHours,invoice:vInvoice,checkin:vCheckin,exam:vExam,play:vPlay,flash:vFlash,settings:vSettings};
   v.innerHTML=(p.parent?'':vDueSoon())+M[tab]()}
 function go(t){tab=t;sel=null;render();scrollTo(0,0)}
 function vLogin(){return`<div class="card"><h1>🏫 K\u2019s Academy of Excellence</h1><p class="mut">Who is here?</p><div class="grid">${PEOPLE.map(p=>`<button class="tile" onclick="pickPerson('${p.id}')"><span class="big">${p.e}</span>${esc(p.name)}</button>`).join('')}</div></div>`}
