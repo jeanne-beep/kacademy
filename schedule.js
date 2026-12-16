@@ -6,6 +6,9 @@ const issuedFor=due=>{const d=new Date(due+'T12:00');d.setDate(d.getDate()-4);re
 const SCHED={
   // week of Dec 16 -> Dec 20
   'q-act-read':'2026-12-20','q-econ2':'2026-12-20','q-lest1':'2026-12-20','q-med2':'2026-12-20','q-sci2':'2026-12-20','q-weld2':'2026-12-20',
+  // catch-up: earlier work that was past due, spread over the first two weeks
+  actreg:'2026-12-20',gothic:'2026-12-20',iv1:'2026-12-20','q-act-eng':'2026-12-20','q-med1':'2026-12-20','q-sci1':'2026-12-20','q-weld1':'2026-12-20','q-econ1':'2026-12-20',
+  'q-act-math':'2026-12-27',wr1:'2026-12-27',wmed:'2026-12-27',wweld:'2026-12-27',econ2:'2026-12-27',iv2:'2026-12-27',iv3:'2026-12-27',iv4:'2026-12-27',
   // Dec 23 -> Dec 27
   lest1:'2026-12-27',
   // winter break, Dec 30 -> Jan 3
