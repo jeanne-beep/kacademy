@@ -59,7 +59,8 @@ const THEMES={
  light:{n:'Light',bg:'#f4f6fb',card:'#ffffff',tx:'#1e293b',mut:'#64748b',ac:'#059669',ac2:'#4f46e5',top:'#c7d2fe',nav:'#e2e8f0',pill:'#cbd5e1'}
 };
 function applyTheme(){
-  const k=me&&localStorage.getItem('kae_theme_'+me),t=THEMES[k]||THEMES.night,r=document.documentElement.style;
+  const DEF={jeanne:'grape',jackson:'steel',ryley:'ocean'};
+  const k=me&&(localStorage.getItem('kae_theme_'+me)||DEF[me]),t=THEMES[k]||THEMES.night,r=document.documentElement.style;
   ['bg','card','tx','mut','ac','ac2','top','nav','pill'].forEach(x=>r.setProperty('--'+x,t[x]));
 }
 function themePicker(){modal(`<h3>🎨 Pick your colors</h3><div class="grid">${Object.entries(THEMES).map(([k,t])=>`<button class="tile" style="background:${t.card};color:${t.tx};border:3px solid ${t.ac}" onclick="setTheme('${k}')">${t.n}</button>`).join('')}</div><button class="btn s" onclick="closeModal()">Close</button>`)}
