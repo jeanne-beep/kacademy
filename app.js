@@ -42,7 +42,7 @@ function render(){
   if(!tabs.some(t=>t[0]===tab))tab=tabs[0][0];
   nav.innerHTML=tabs.map(([k,l])=>`<button class="${k===tab?'on':''}" onclick="go('${k}')">${l}</button>`).join('');
   const M={sim:vSim,cal:vCal,week:vWeek,courses:vCourses,act:vAct,career:vCareer,links:vLinks,overview:vOverview,grade:vGrade,assign:vAssign,hours:vHours,invoice:vInvoice,checkin:vCheckin,exam:vExam,play:vPlay,flash:vFlash,settings:vSettings};
-  v.innerHTML=(p.parent?'':vDueSoon())+M[tab]()}
+  try{v.innerHTML=(p.parent?'':vDueSoon())+M[tab]()}catch(e){console.error(e);v.innerHTML='<div class="card"><h3>Something went wrong on this page</h3><p class="sm mut">'+esc(String(e&&e.message||e))+'</p></div>'}}
 function go(t){tab=t;sel=null;render();scrollTo(0,0)}
 function vLogin(){return`<div class="card"><h1>🏫 K\u2019s Academy of Excellence</h1><p class="mut">Who is here?</p><div class="grid">${PEOPLE.map(p=>`<button class="tile" onclick="pickPerson('${p.id}')"><span class="big">${p.e}</span>${esc(p.name)}</button>`).join('')}</div></div>`}
 function pickPerson(id){
