@@ -199,22 +199,35 @@ function vHours(){const wk=weekStart(),hs=S.private.hours;
   <div class="card"><h3>Recent</h3>${hs.slice().sort((a,b)=>b.date.localeCompare(a.date)).slice(0,25).map(h=>`<div class="row"><span class="grow">${fdate(h.date)} · ${person(h.who).name} · ${h.type==='direct'?'Direct':'Admin'} · ${h.hrs}h <span class="sm mut">${esc(h.note||'')}</span></span><button class="btn r sm" onclick="delHrs('${h.id}')">✕</button></div>`).join('')||'<p class="mut">No entries</p>'}</div>`}
 function addHrs(){const h=+$('#hh').value;if(!h)return toast('Enter hours');S.private.hours.push({id:'h'+Date.now(),date:$('#hd').value,who:$('#hs').value,type:$('#ht').value,hrs:h,note:$('#hn').value});save();toast('Logged');render()}
 function delHrs(id){S.private.hours=S.private.hours.filter(h=>h.id!==id);save();render()}
-let invWk=weekStart(),invWho='ryley';
-function invData(){const end=addDays(invWk,6),hs=S.private.hours.filter(h=>h.who===invWho&&h.date>=invWk&&h.date<=end),
-  d=hs.filter(h=>h.type==='direct').reduce((a,h)=>a+h.hrs,0),ad=hs.filter(h=>h.type==='admin').reduce((a,h)=>a+h.hrs,0);
-  const flat=invWho==='jackson';return{hs,d,ad,end,total:flat?JFLAT:d*RATE.direct+ad*RATE.admin,flat}}
-function vInvoice(){const pr=S.private.profile,x=invData(),bill=pr[invWho]||{};
-  return`<div class="noprint"><h1>Weekly invoice</h1><div class="row"><select onchange="invWho=this.value;render()"><option value="ryley" ${invWho==='ryley'?'selected':''}>Ryley (billed to ${esc(pr.ryley?.billTo||'Ryan Audibert')})</option><option value="jackson" ${invWho==='jackson'?'selected':''}>Jaxson (flat $${JFLAT})</option></select>
-  <button class="btn s sm" onclick="invWk=addDays(invWk,-7);render()">◀</button><b>${fdate(invWk)} – ${fdate(x.end)}</b><button class="btn s sm" onclick="invWk=addDays(invWk,7);render()">▶</button></div>
-  <button class="btn g" onclick="window.print()">🖨️ Save as PDF / print</button>
-  ${bill.phone?`<a class="btn s" href="sms:${esc(bill.phone)}&body=${encodeURIComponent(`Invoice for ${person(invWho).name}, week of ${fdate(invWk)}: $${x.total}. K\u2019s Academy of Excellence.`)}">💬 Text it</a>`:'<p class="sm mut">Add a phone number in Settings to enable Text.</p>'}
-  <p class="sm mut">Tip: Print → Save as PDF, then share the file from your phone.</p></div>
+let invFrom=weekStart(),invTo=addDays(weekStart(),6),invWho='ryley';
+const invKey=()=>`${invWho}|${invFrom}|${invTo}`,invEntry=()=>(S.private.inv=S.private.inv||{})[invKey()]||{};
+function invAuto(){const l=asgFor(invWho).filter(a=>(a.due>=invFrom&&a.due<=invTo)||(a.issued&&a.issued>=invFrom&&a.issued<=invTo));
+  const by={};l.forEach(a=>{(by[a.course]=by[a.course]||[]).push(a)});
+  return Object.keys(by).map(c=>`${COURSES[c].name}: `+by[c].map(a=>{const n=(typeof LESSON!=='undefined'&&LESSON[a.id]&&LESSON[a.id].t)||'';return a.title+(n&&n!==a.title?` (${n})`:'')}).join('; ')).join('\n')}
+function invData(){const hs=S.private.hours.filter(h=>h.who===invWho&&h.date>=invFrom&&h.date<=invTo),e=invEntry(),
+  ld=hs.filter(h=>h.type==='direct').reduce((a,h)=>a+h.hrs,0),lad=hs.filter(h=>h.type==='admin').reduce((a,h)=>a+h.hrs,0);
+  const d=e.d!=null?+e.d:ld,ad=e.ad!=null?+e.ad:lad,flat=invWho==='jackson',sum=e.sum!=null?e.sum:invAuto();
+  return{d,ad,flat,sum,total:flat?JFLAT:d*RATE.direct+ad*RATE.admin}}
+function invSet(f,v){const k=invKey(),all=(S.private.inv=S.private.inv||{});all[k]=Object.assign({},all[k]);
+  if(f==='sum')all[k].sum=v;else all[k][f]=v===''?null:+v;S.private.inv=Object.assign({},all);save();render()}
+function invDates(f,t){if(f&&t&&f<=t){invFrom=f;invTo=t}else toast('Check the dates');render()}
+function invShift(n){invFrom=addDays(invFrom,n);invTo=addDays(invTo,n);render()}
+function invReset(){const k=invKey(),all=S.private.inv=S.private.inv||{};delete all[k];S.private.inv=Object.assign({},all);save();render()}
+function vInvoice(){const pr=S.private.profile,x=invData(),bill=pr[invWho]||{},num='KA-'+invTo.replace(/-/g,'')+'-'+(invWho==='ryley'?'R':'J'),rng=`${fdate(invFrom)} – ${fdate(invTo)}`;
+  return`<div class="noprint"><h1>Invoice</h1><div class="row"><select onchange="invWho=this.value;render()"><option value="ryley" ${invWho==='ryley'?'selected':''}>Ryley (billed to ${esc(pr.ryley?.billTo||'Ryan Audibert')})</option><option value="jackson" ${invWho==='jackson'?'selected':''}>Jaxson (flat $${JFLAT})</option></select></div>
+  <div class="card"><h3>Date range</h3><div class="row"><button class="btn s sm" onclick="invShift(-7)">◀ 1 wk</button><label class="sm">From <input type="date" id="if" value="${invFrom}" onchange="invDates(this.value,$('#it').value)"></label><label class="sm">To <input type="date" id="it" value="${invTo}" onchange="invDates($('#if').value,this.value)"></label><button class="btn s sm" onclick="invShift(7)">1 wk ▶</button></div></div>
+  <div class="card"><h3>Hours</h3><div class="row"><label class="sm">Teaching hours <input type="number" step="0.25" min="0" value="${x.d}" onchange="invSet('d',this.value)"></label><label class="sm">Admin / curriculum hours <input type="number" step="0.25" min="0" value="${x.ad}" onchange="invSet('ad',this.value)"></label></div>
+  <p class="sm mut">Pre-filled from the hours you logged; type over them to change. ${x.flat?'Jaxson is billed a flat weekly rate.':''}</p></div>
+  <div class="card"><h3>Summary of material taught</h3><textarea rows="7" onchange="invSet('sum',this.value)">${esc(x.sum)}</textarea><p class="sm mut">Filled in automatically from the assignments for this date range. Edit it freely.</p><button class="btn s sm" onclick="invReset()">Reset hours and summary</button></div>
+  <button class="btn g" onclick="window.print()">⬇️ Download PDF / print</button>
+  ${bill.phone?`<a class="btn s" href="sms:${esc(bill.phone)}&body=${encodeURIComponent(`Invoice ${num} for ${person(invWho).name}, ${rng}: $${x.total.toFixed(2)}. K\u2019s Academy of Excellence.`)}">💬 Text it</a>`:'<p class="sm mut">Add a phone number in Settings to enable Text.</p>'}
+  <p class="sm mut">In the print window choose “Save as PDF”, then share the file.</p></div>
   <div class="invoice"><h2>K\u2019s Academy of Excellence</h2><p>Jeanne Koniditsiotis, LA Certified Educator<br>Slidell, Louisiana</p><hr>
-  <p><b>Bill to:</b> ${esc(bill.billTo||'')}<br>${esc(bill.addr||'')}<br><b>Student:</b> ${esc(person(invWho).name)}<br><b>Week:</b> ${fdate(invWk)} – ${fdate(x.end)}</p>
-  <table><tr><th>Date</th><th>Type</th><th>Note</th><th>Hours</th></tr>${x.hs.sort((a,b)=>a.date.localeCompare(b.date)).map(h=>`<tr><td>${fdate(h.date)}</td><td>${h.type==='direct'?'Direct teaching':'Curriculum/admin'}</td><td>${esc(h.note||'')}</td><td>${h.hrs}</td></tr>`).join('')||'<tr><td colspan=4>No hours logged</td></tr>'}</table>
-  ${x.flat?`<p>Weekly flat rate: <b>$${JFLAT.toFixed(2)}</b> (logged ${(x.d+x.ad).toFixed(2)} hrs)</p>`:`<p>Direct teaching: ${x.d} h × $30 = $${(x.d*30).toFixed(2)}<br>Curriculum/admin: ${x.ad} h × $40 = $${(x.ad*40).toFixed(2)}</p>`}
+  <p><b>Invoice #:</b> ${num}<br><b>Invoice date:</b> ${fdate(dkey())}<br><b>Bill to:</b> ${esc(bill.billTo||'')}<br>${esc(bill.addr||'')}<br><b>Student:</b> ${esc(person(invWho).name)}<br><b>Service period:</b> ${rng}</p>
+  <h3>Summary of material taught</h3><p style="white-space:pre-wrap">${esc(x.sum)||'Instruction in core coursework.'}</p>
+  <table><tr><th>Service</th><th>Hours</th><th>Rate</th></tr><tr><td>Direct teaching</td><td>${x.d}</td><td>${x.flat?'flat':'$'+RATE.direct+'/hr'}</td></tr><tr><td>Curriculum / administrative</td><td>${x.ad}</td><td>${x.flat?'flat':'$'+RATE.admin+'/hr'}</td></tr></table>
+  ${x.flat?`<p>Weekly flat rate: <b>$${JFLAT.toFixed(2)}</b></p>`:`<p>Direct teaching: ${x.d} h × $${RATE.direct} = $${(x.d*RATE.direct).toFixed(2)}<br>Curriculum/admin: ${x.ad} h × $${RATE.admin} = $${(x.ad*RATE.admin).toFixed(2)}</p>`}
   <h2>Total due: $${x.total.toFixed(2)}</h2></div>`}
-
 // ---------- parent-only check-in ----------
 const PROMPTS=['What was the best part of your week?','What felt hardest, and what helped?','How are you sleeping and eating?','What are you looking forward to?','Is anything making school feel heavy right now?'];
 function vCheckin(){const c=S.private.checkins;
