@@ -35,6 +35,7 @@ const chip=st=>`<span class="chip ${CHIP[st][1]}">${CHIP[st][0]}</span>`;
 const STU_TABS=[['week','📅 This Week'],['cal','🗓️ Calendar'],['courses','📚 Courses'],['act','🎯 ACT'],['career','🛠️ Career'],['sim','🧪 Simulator'],['play','🎮 Play & Learn'],['flash','🃏 Flashcards'],['links','🔗 Links']];
 const PAR_TABS=[['overview','📊 Overview'],['cal','🗓️ Calendar'],['grade','✅ Grade'],['assign','➕ Assign'],['hours','⏱️ Hours'],['invoice','🧾 Invoices'],['checkin','💬 Check-in'],['exam','🎓 NCE/NCMHCE'],['settings','⚙️ Settings']];
 function render(){
+  if(!S.private||typeof S.private!=='object')S.private={};const P=S.private;if(!Array.isArray(P.hours))P.hours=[];if(!Array.isArray(P.checkins))P.checkins=[];if(!P.profile||typeof P.profile!=='object')P.profile={};if(!P.inv||typeof P.inv!=='object')P.inv={};
   const v=$('#view'),nav=$('#nav'),who=$('#who');
   applyTheme();if(!me){nav.innerHTML='';who.innerHTML='';v.innerHTML=vLogin();return}
   const p=person(me);who.innerHTML=`${p.e} ${esc(p.name)} <button class="btn s sm" onclick="pushPrompt()">🔔</button> <button class="btn s sm" onclick="themePicker()">🎨</button> <button class="btn s sm" onclick="logout()">Switch</button>`;
