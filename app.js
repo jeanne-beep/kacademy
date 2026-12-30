@@ -16,7 +16,7 @@ let me=sessionStorage.getItem('kae_me')||null,tab='week',sel=null,pins=JSON.pars
 const save=()=>{localStorage.setItem(KEY,JSON.stringify(S));if(typeof syncPush==='function')syncPush()};
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),2400)}
 S.notes=S.notes||{};
-const allAsg=()=>ASG.concat(S.custom||[]).map(a=>{const n=S.notes[a.id];return n&&n.desc?{...a,desc:n.desc}:a});
+const allAsg=()=>ASG.concat(S.custom||[]).map(a=>{const n=S.notes[a.id],o=S.dueOv&&S.dueOv[a.id];a=o?{...a,due:o}:a;return n&&n.desc?{...a,desc:n.desc}:a});
 const vExplain=id=>{const x=EXPLAIN[id],n=S.notes[id];
   return vLesson(id)+(x?`<div class="card good"><h3>💡 Understand it</h3><p><b>Why it matters:</b> ${esc(x.why)}</p><p><b>How to do it:</b> ${esc(x.how)}</p><p><b>Tip:</b> ${esc(x.tip)}</p></div>`:'')
    +(n&&n.extra?`<div class="card"><h3>📝 Notes from Mrs. K</h3><p>${esc(n.extra).replace(/\n/g,'<br>')}</p></div>`:'')};
@@ -144,7 +144,12 @@ function ck(x,v){S.sub[me+'/ck:'+x]=v;save()}
 function vLinks(){return`<h1>🔗 Links</h1><div class="card"><a class="btn g" href="${LINKS.study}" target="_blank" rel="noopener">Open study.com</a><p class="sm mut">Do your self-paced study.com lessons first, then come back for the extension activities.</p></div>`}
 
 // ---------- parent ----------
-function vOverview(){return`<h1>Progress</h1>`+STUDENTS.map(p=>{const l=asgFor(p),done=l.filter(a=>!['todo','late'].includes(stateOf(p,a))).length,late=l.filter(a=>stateOf(p,a)==='late').length,sub=l.filter(a=>stateOf(p,a)==='submitted').length;
+const nextSunday=()=>{const d=new Date();d.setDate(d.getDate()+((7-d.getDay())%7));return dkey(d)};
+const unfinishedPast=()=>allAsg().filter(a=>a.due<dkey()&&a.who.some(p=>['todo','late'].includes(stateOf(p,a))));
+function rollOver(){const l=unfinishedPast(),t=nextSunday();if(!l.length)return toast('Nothing unfinished');
+  if(!confirm('Move '+l.length+' unfinished past-due assignment(s) to Sunday '+fdate(t)+' at 11:59 PM?'))return;
+  const o=Object.assign({},S.dueOv);l.forEach(a=>o[a.id]=t);S.dueOv=o;save();toast('Moved '+l.length+' to '+fdate(t));render()}
+function vOverview(){const un=unfinishedPast().length;return`<h1>Progress</h1>${un?`<div class="card"><h3>Unfinished past-due work</h3><p class="sm">${un} assignment(s) are past due and not turned in.</p><button class="btn g" onclick="rollOver()">Move them all to Sunday ${fdate(nextSunday())}</button></div>`:''}`+STUDENTS.map(p=>{const l=asgFor(p),done=l.filter(a=>!['todo','late'].includes(stateOf(p,a))).length,late=l.filter(a=>stateOf(p,a)==='late').length,sub=l.filter(a=>stateOf(p,a)==='submitted').length;
   const gr=l.map(a=>{const g=gradeOf(p,a.id);if(!g)return null;const t=(RUB[a.rub]||RUB.gen).reduce((x,r)=>x+r[1],0);return g.scores.reduce((x,y)=>x+y,0)/t}).filter(x=>x!==null);
   const qs=l.filter(a=>a.quiz&&subOf(p,a.id)).map(a=>subOf(p,a.id).score/QUIZ[a.quiz].qs.length),all=gr.concat(qs);
   return`<div class="card"><h3>${person(p).e} ${person(p).name}</h3>${simLine(p)}<div class="bar"><i style="width:${l.length?done/l.length*100:0}%"></i></div><p class="sm">${done}/${l.length} done · ${sub} awaiting grading · ${late} past due · average ${all.length?Math.round(all.reduce((x,y)=>x+y,0)/all.length*100)+'%':'n/a'}</p>
